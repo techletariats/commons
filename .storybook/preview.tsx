@@ -1,74 +1,94 @@
-import type { Preview } from "@storybook/nextjs-vite";
-import { DocsContainer, DocsContextProps } from "@storybook/addon-docs/blocks";
-import "../src/theme.css";
-import "./style.css";
-import { FC, PropsWithChildren, useEffect } from "react";
-import { Renderer, StoryContext } from "storybook/internal/types";
-import { Theme } from "@/types";
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import './preview.css';
 
-const ExampleContainer: FC<
-  PropsWithChildren & { context: DocsContextProps<Renderer> }
-> = ({ children, ...props }) => (
-  <DocsContainer {...props}>
-    <div id="docs-root">{children}</div>
-  </DocsContainer>
-);
+import type { Decorator, Preview } from '@storybook/react-vite';
+import { useEffect, type ReactNode } from 'react';
 
-const WithTheme: FC<{ theme: Theme; children: React.ReactNode }> = ({
-  theme,
-  children,
-}) => {
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    document.body.setAttribute("data-theme", theme);
-  }, [theme]);
+import type { ColorScheme } from '../src/types';
 
-  return <div data-theme={theme}>{children}</div>;
-};
+function ThemeRoot({
+    theme,
+    fullscreen,
+    children,
+}: {
+    theme: ColorScheme;
+    fullscreen: boolean;
+    children: ReactNode;
+}) {
+    useEffect(() => {
+        // On <html>, like next-themes, so portaled content gets the theme too.
+        const html = document.documentElement;
+        html.classList.toggle('dark', theme === 'dark');
+        html.classList.add('antialiased');
+        html.lang = 'en';
+    }, [theme]);
 
-const withTheme = (
-  Story: FC,
-  { globals: { theme = "light" as Theme } }: StoryContext
-) => (
-  <WithTheme theme={theme}>
-    <Story />
-  </WithTheme>
+    return (
+        <div
+            className={`min-h-screen bg-background text-foreground ${fullscreen ? '' : 'p-4'}`}
+        >
+            {children}
+        </div>
+    );
+}
+
+const withTheme: Decorator = (Story, context) => (
+    <ThemeRoot
+        theme={(context.globals.theme ?? 'light') as ColorScheme}
+        fullscreen={context.parameters.layout === 'fullscreen'}
+    >
+        <Story />
+    </ThemeRoot>
 );
 
 const preview: Preview = {
-  decorators: [withTheme],
-  globalTypes: {
-    theme: {
-      description: "Global theme for components",
-      defaultValue: "light",
-      toolbar: {
-        title: "Theme",
-        icon: "paintbrush",
-        items: [
-          { value: "light" as Theme, title: "Light", icon: "sun" },
-          { value: "dark" as Theme, title: "Dark", icon: "moon" },
-        ],
-        dynamicTitle: true,
-      },
+    decorators: [withTheme],
+    globalTypes: {
+        theme: {
+            description: 'Theme',
+            toolbar: {
+                title: 'Theme',
+                icon: 'contrast',
+                items: [
+                    { value: 'light', title: 'Light', icon: 'sun' },
+                    { value: 'dark', title: 'Dark', icon: 'moon' },
+                ],
+                dynamicTitle: true,
+            },
+        },
     },
-  },
-  parameters: {
-    controls: {
-      matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/i,
-      },
+    initialGlobals: { theme: 'light' },
+    parameters: {
+        options: {
+            storySort: {
+                order: ['Foundations', 'Components', ['Atoms', 'Molecules']],
+            },
+        },
+        controls: {
+            matchers: {
+                color: /(background|color)$/i,
+                date: /Date$/i,
+            },
+        },
+        // Accessibility violations (axe, WCAG 2.2 AA) fail `pnpm test` and CI.
+        a11y: {
+            test: 'error',
+            options: {
+                runOnly: {
+                    type: 'tag',
+                    values: [
+                        'wcag2a',
+                        'wcag2aa',
+                        'wcag21a',
+                        'wcag21aa',
+                        'wcag22aa',
+                        'best-practice',
+                    ],
+                },
+            },
+        },
     },
-    docs: {
-      container: ExampleContainer,
-    },
-    a11y: {
-      // 'todo' - show a11y violations in the test UI only
-      // 'error' - fail CI on a11y violations
-      // 'off' - skip a11y checks entirely
-      test: "todo",
-    },
-  },
 };
 
 export default preview;

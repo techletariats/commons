@@ -1,24 +1,21 @@
-import type { StorybookConfig } from "@storybook/nextjs-vite";
+import type { StorybookConfig } from '@storybook/react-vite';
+import tailwindcss from '@tailwindcss/vite';
 
 const config: StorybookConfig = {
-  "stories": [
-    "../src/**/*.mdx",
-    "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"
-  ],
-  "addons": [
-    "@storybook/addon-docs",
-    "@storybook/addon-a11y",
-    "@storybook/addon-vitest"
-  ],
-  "framework": {
-    "name": "@storybook/nextjs-vite",
-    "options": {}
-  },
-  "staticDirs": [
-    "../public"
-  ],
-  "typescript": {
-    "reactDocgen": "react-docgen-typescript"
-  }
+    stories: ['../src/**/*.stories.@(ts|tsx)'],
+    addons: [
+        '@storybook/addon-docs',
+        '@storybook/addon-a11y',
+        '@storybook/addon-vitest',
+    ],
+    framework: '@storybook/react-vite',
+    core: { disableTelemetry: true },
+    typescript: { reactDocgen: 'react-docgen-typescript' },
+    // Compiles preview.css (Tailwind + theme.css) the way a consuming app would.
+    viteFinal: async (viteConfig) => {
+        viteConfig.plugins = [...(viteConfig.plugins ?? []), tailwindcss()];
+        return viteConfig;
+    },
 };
+
 export default config;
