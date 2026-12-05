@@ -1,0 +1,12 @@
+/* What a consuming app's globals.css does: Tailwind, then the shared theme,
+   then an @source so Tailwind sees the components' classes. */
+@import 'tailwindcss';
+@import '../src/theme.css';
+
+@source '../src';
+
+/* Apps set these with next/font; Storybook loads Geist from @fontsource. */
+:root {
+    --font-geist-sans: 'Geist Variable';
+    --font-geist-mono: 'Geist Mono Variable';
+}
